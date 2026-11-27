@@ -200,7 +200,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/ppt/lib/make_skeleton.py" "<골격.pptx>" 
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/ppt/lib/build_deck.py" "<날짜>/config.json"
 ```
 - 사진은 빌더가 `magick -auto-orient -resize 2000x2000> -strip` 로 사전 리사이즈
-  (EXIF 회전 보정 + 용량↓) 후 실제 비율로 fit-contain 배치.
+  (EXIF 회전 보정 + 용량↓) 후 실제 비율로 배치. 같은 줄 사진은 높이를 맞춰 좁은 간격으로 붙이고 덩어리째 가운데 정렬한다.
 - 빌드 후 `unzip -p <완성.pptx> ppt/slides/slide1.xml | grep -o '<a:t>[^<]*</a:t>'` 로 표지·intro(slide2)·마지막 슬라이드(정리정돈) 치환이
   실제로 반영됐는지 확인한다. 치환이 안 됐으면 run 문자열이 다른 것이니 2단계 결과로 되돌아가 쌍을 고친다.
 

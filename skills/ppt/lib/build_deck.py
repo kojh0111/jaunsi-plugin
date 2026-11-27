@@ -168,18 +168,26 @@ def main(cfg_path):
     def fit(cx, cy, cw, ch, pw, ph):
         sc = min(cw/pw, ch/ph); w=int(pw*sc); h=int(ph*sc)
         return int(cx+(cw-w)/2), int(cy+(ch-h)/2), w, h
-    def cells(n):
-        if n==1: return [(LF,TOP,RW,RH)]
-        if n==2:
-            g=350000; cw=(RW-g)//2
-            return [(LF,TOP,cw,RH),(LF+cw+g,TOP,cw,RH)]
-        if n==4:
-            g=300000; cw=(RW-g)//2; ch=(RH-g)//2
-            return [(LF,TOP,cw,ch),(LF+cw+g,TOP,cw,ch),(LF,TOP+ch+g,cw,ch),(LF+cw+g,TOP+ch+g,cw,ch)]
-        if n==3:  # 2 위 + 1 아래(가운데)
-            g=300000; cw=(RW-g)//2; ch=(RH-g)//2
-            return [(LF,TOP,cw,ch),(LF+cw+g,TOP,cw,ch),(LF+(RW-cw)//2,TOP+ch+g,cw,ch)]
-        raise ValueError("unsupported photo count per title: %d" % n)
+    GAP = 120000   # 사진 사이 간격: 떨어뜨리지 않고 붙여서 한 덩어리로 보이게 한다
+    ROWS = {1: [1], 2: [2], 3: [2, 1], 4: [2, 2]}
+    def cells(dims):
+        # 줄마다 사진 높이를 맞추고 GAP 만 두고 붙인다. 줄 높이는 영역이 허용하는 최대, 줄·덩어리 모두 가운데 정렬
+        if len(dims) not in ROWS:
+            raise ValueError("unsupported photo count per title: %d" % len(dims))
+        rows = []; k = 0
+        for cnt in ROWS[len(dims)]:
+            rows.append(dims[k:k+cnt]); k += cnt
+        hcap = (RH - GAP*(len(rows)-1)) / len(rows)
+        hs = [min(hcap, (RW - GAP*(len(r)-1)) / sum(pw/ph for pw, ph in r)) for r in rows]
+        y = TOP + (RH - (sum(hs) + GAP*(len(rows)-1))) / 2
+        cs = []
+        for r, h in zip(rows, hs):
+            ws = [h*pw/ph for pw, ph in r]
+            x = LF + (RW - (sum(ws) + GAP*(len(r)-1))) / 2
+            for wv in ws:
+                cs.append((int(x), int(y), int(wv), int(h))); x += wv + GAP
+            y += h + GAP
+        return cs
     def pic_xml(pid, rid, x, y, w, h):
         return ('<p:pic><p:nvPicPr><p:cNvPr id="%d" name="Picture %d"/>'
                 '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
@@ -245,7 +253,7 @@ def main(cfg_path):
         pics=""; rels=layrel(LAY_TITLE)
         if item.get("layout") == "row":
             # 한 줄 가로 배치: 모든 사진 높이 동일, 폭은 비율 비례(저스티파이드), 가운데 정렬
-            g=300000
+            g=GAP
             dims=[photo_path(fn)[1] for fn in files]
             usable=RW-g*(len(files)-1)
             hrow=min(RH, usable/sum(pw/phh for pw,phh in dims))
@@ -258,7 +266,7 @@ def main(cfg_path):
             # 앞 2장은 왼쪽 열에 위아래로 쌓고 3번째(세로사진)는 오른쪽에 단독. 두 열 높이 동일, 가운데 정렬
             if len(files) != 3:
                 raise ValueError("layout side 는 사진 3장 전용: %s (%d장)" % (title, len(files)))
-            g=300000
+            g=GAP
             (w1,h1),(w2,h2),(w3,h3)=[photo_path(fn)[1] for fn in files]
             kl=1/(h1/w1+h2/w2)                      # 왼쪽 열 폭 = (열 높이 - g) * kl
             hc=min(RH, (RW-g+g*kl)/(kl+w3/h3))
@@ -269,7 +277,7 @@ def main(cfg_path):
                 (int(x0),int(y0+ht+g),int(wl),int(hc-ht-g)),
                 (int(x0+wl+g),int(y0),int(wr),int(hc))]
         else:
-            cs=cells(len(files))
+            cs=cells([photo_path(fn)[1] for fn in files])
         for k, fn in enumerate(files):
             rid="rIdP%d"%(k+1)
             rp, (pw, phh) = photo_path(fn)
