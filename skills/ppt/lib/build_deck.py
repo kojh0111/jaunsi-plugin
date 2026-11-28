@@ -169,7 +169,7 @@ def main(cfg_path):
         sc = min(cw/pw, ch/ph); w=int(pw*sc); h=int(ph*sc)
         return int(cx+(cw-w)/2), int(cy+(ch-h)/2), w, h
     GAP = 120000   # 사진 사이 간격: 떨어뜨리지 않고 붙여서 한 덩어리로 보이게 한다
-    ROWS = {1: [1], 2: [2], 3: [2, 1], 4: [2, 2]}
+    ROWS = {1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [3, 2]}
     def cells(dims):
         # 줄마다 사진 높이를 맞추고 GAP 만 두고 붙인다. 줄 높이는 영역이 허용하는 최대, 줄·덩어리 모두 가운데 정렬
         if len(dims) not in ROWS:
