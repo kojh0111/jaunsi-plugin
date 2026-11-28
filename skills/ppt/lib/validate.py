@@ -112,8 +112,15 @@ def validate(path):
 
     # ---- 5. Content_Types coverage ----
     ct = data["[Content_Types].xml"].decode("utf-8")
-    defaults = dict(re.findall(r'<Default Extension="([^"]+)" ContentType="([^"]+)"', ct))
-    overrides = set(re.findall(r'<Override PartName="([^"]+)"', ct))
+    # 속성 순서가 ContentType 먼저인 파일도 있으므로 태그마다 속성별로 읽는다
+    def _attr(tag, key):
+        m = re.search(r'\b%s="([^"]+)"' % key, tag)
+        return m.group(1) if m else None
+    defaults = {}
+    for tag in re.findall(r'<Default\b[^>]*>', ct):
+        e = _attr(tag, "Extension")
+        if e: defaults[e.lower()] = _attr(tag, "ContentType")
+    overrides = {_attr(tag, "PartName") for tag in re.findall(r'<Override\b[^>]*>', ct)} - {None}
     uncovered = []
     for n in names:
         if n == "[Content_Types].xml" or "/_rels/" in n or n.endswith(".rels"):

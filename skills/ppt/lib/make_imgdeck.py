@@ -32,8 +32,12 @@ def main():
 
     # 캔버스 크기
     pres = zin.read("ppt/presentation.xml").decode("utf-8")
-    m = re.search(r'<p:sldSz cx="(\d+)" cy="(\d+)"', pres)
-    CX, CY = int(m.group(1)), int(m.group(2))
+    # <p:sldSz cy=".." cx=".."> 처럼 속성 순서가 바뀐 파일도 있으므로 속성별로 읽는다
+    m = re.search(r'<p:sldSz\b[^>]*>', pres)
+    if not m:
+        sys.exit("presentation.xml 에 sldSz 가 없음: %s" % src)
+    CX = int(re.search(r'\bcx="(\d+)"', m.group(0)).group(1))
+    CY = int(re.search(r'\bcy="(\d+)"', m.group(0)).group(1))
 
     # 발표 순서: sldIdLst 의 r:id 순서 → presentation.rels → slide 파일
     prels = zin.read("ppt/_rels/presentation.xml.rels").decode("utf-8")
